@@ -1,31 +1,425 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <title>Comparator X</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="//netdna.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css" rel="stylesheet" media="screen">
-    <style>
-     .container {
-       max-width: 1000px;
-     }
-   </style>  
-  </head>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PriceRadar</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  <body>
-    <div class="container">
-      <h1>Comparator X</h1>
-      <form role="form" method='POST' action='/'>
-        <div class="form-group">
-          <input type="text" name="url" class="form-control" id="url-box" placeholder="Enter URL..." style="max-width: 300px;" autofocus required>
+    :root {
+  --bg:        #0A0000;
+  --surface:   #110000;
+  --border:    #2a0a0a;
+  --teal:      #FF2233;
+  --blue:      #CC0011;
+  --text:      #F0E8E8;
+  --muted:     #664444;
+  --danger:    #ff6b6b;
+}
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 40px;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(7,7,13,0.85);
+      backdrop-filter: blur(12px);
+    }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+    .logo-text h1 {
+      font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800;
+      background: linear-gradient(90deg, var(--teal), var(--blue));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .logo-text p { font-size: 10px; color: var(--muted); letter-spacing: 1.5px; }
+    .live-badge {
+      font-size: 12px; color: var(--muted);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px 12px; border-radius: 20px;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 64px 24px 48px;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255,34,51,0.10) 0%, transparent 65%);
+    }
+    .hero-eyebrow {
+      font-size: 11px; letter-spacing: 3px; color: var(--teal);
+      text-transform: uppercase; margin-bottom: 14px;
+    }
+    .hero h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 52px); font-weight: 800; line-height: 1.1;
+      background: linear-gradient(180deg, var(--text) 40%, #555 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    .hero p { color: var(--muted); font-size: 15px; margin-bottom: 36px; }
+
+    /* ── Search ── */
+    .search-wrap {
+      display: flex; max-width: 580px; margin: 0 auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; overflow: hidden;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.4);
+    }
+    .search-icon { padding: 0 16px; display: flex; align-items: center; font-size: 18px; }
+    .search-wrap input {
+      flex: 1; background: transparent; border: none;
+      color: var(--text); font-size: 15px; padding: 16px 0;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .search-wrap input::placeholder { color: var(--muted); }
+    .search-wrap input:focus { outline: none; }
+    .search-btn {
+      padding: 0 28px;
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+      color: var(--bg); font-weight: 700; font-size: 14px;
+      border: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+      transition: opacity 0.2s;
+    }
+    .search-btn:hover { opacity: 0.88; }
+
+    /* ── Results ── */
+    .results-wrap {
+      max-width: 860px; margin: 0 auto; padding: 0 24px 60px;
+    }
+
+    /* Best deal banner */
+    .best-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      background: linear-gradient(135deg, rgba(99,202,183,0.08), rgba(79,159,232,0.08));
+      border: 1px solid rgba(99,202,183,0.25);
+      border-radius: 14px; padding: 16px 22px; margin-bottom: 28px;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    .best-banner-left { display: flex; align-items: center; gap: 12px; }
+    .best-banner-left p:first-child { font-size: 11px; color: var(--teal); letter-spacing: 1px; text-transform: uppercase; }
+    .best-banner-left p:last-child { font-weight: 600; font-size: 16px; margin-top: 2px; }
+    .save-badge {
+      background: rgba(99,202,183,0.12); border: 1px solid rgba(99,202,183,0.3);
+      border-radius: 8px; padding: 6px 14px;
+      color: var(--teal); font-weight: 700; font-size: 14px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 4px; margin-bottom: 24px;
+      background: var(--surface); border-radius: 10px; padding: 4px;
+      border: 1px solid var(--border); width: fit-content;
+    }
+    .tab-btn {
+      padding: 8px 20px; border-radius: 7px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: none; background: transparent;
+      color: var(--muted); font-family: 'DM Sans', sans-serif;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--teal), var(--blue));
+      color: var(--bg);
+    }
+
+    /* Price cards */
+    .price-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+      margin-bottom: 14px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    .price-card.best { border-color: rgba(99,202,183,0.35); }
+    .price-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(0,0,0,0.5); }
+
+    .card-left { display: flex; align-items: center; gap: 16px; }
+    .site-logo {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px;
+    }
+    .site-name { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .best-badge {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      background: rgba(99,202,183,0.12); color: var(--teal);
+      padding: 2px 8px; border-radius: 20px; border: 1px solid rgba(99,202,183,0.3);
+    }
+    .site-rating { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .card-right { display: flex; align-items: center; gap: 20px; }
+    .price-val {
+      font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800;
+      text-align: right;
+    }
+    .price-val.best-price { color: var(--teal); }
+    .price-diff { font-size: 12px; color: var(--danger); margin-top: 2px; text-align: right; }
+
+    .buy-btn {
+      padding: 9px 18px; border-radius: 8px; text-decoration: none;
+      font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+      white-space: nowrap; transition: opacity 0.2s;
+    }
+    .buy-btn.primary {
+      background: linear-gradient(135deg, var(--teal), var(--blue)); color: var(--bg);
+    }
+    .buy-btn.secondary {
+      background: #1a1a24; color: #aaa; border: 1px solid var(--border);
+    }
+    .buy-btn:hover { opacity: 0.85; }
+
+    /* Chart panel */
+    .chart-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 28px 24px;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    .chart-panel h3 { font-family: 'Syne', sans-serif; font-size: 18px; margin-bottom: 4px; }
+    .chart-panel p { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+    .chart-insight {
+      margin-top: 20px;
+      background: rgba(99,202,183,0.06); border: 1px solid rgba(99,202,183,0.15);
+      border-radius: 10px; padding: 14px 18px;
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 13px; color: #aaa; line-height: 1.6;
+    }
+
+    /* Errors */
+    .error-box {
+      background: rgba(224,92,92,0.1); border: 1px solid rgba(224,92,92,0.3);
+      border-radius: 10px; padding: 12px 18px; color: var(--danger);
+      margin-bottom: 20px; font-size: 14px;
+    }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 60px 24px; color: #333; }
+    .empty .icon { font-size: 48px; margin-bottom: 16px; }
+
+    /* Footer */
+    footer {
+      text-align: center; padding: 20px;
+      border-top: 1px solid #111118;
+      color: #2a2a3a; font-size: 12px;
+    }
+
+    /* Hidden */
+    .hidden { display: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📡</div>
+      <div class="logo-text">
+        <h1>PriceRadar</h1>
+        <p>LIVE PRICE INTELLIGENCE</p>
+      </div>
+    </div>
+    <span class="live-badge">🟢 Live</span>
+  </header>
+
+  <!-- Hero -->
+  <div class="hero">
+    <p class="hero-eyebrow">Smart Price Comparison</p>
+    <h2>Find the best price.<br/>Every time.</h2>
+    <p>Compare across Vijay Sales, Reliance Digital, JioMart &amp; more instantly</p>
+
+    <form method="POST" action="/">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="product" placeholder='Try "iPhone 15" or "Samsung S24"' autofocus required
+               value="{{ query if query else '' }}"/>
+        <button type="submit" class="search-btn">Search</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Results -->
+  <div class="results-wrap">
+
+    <!-- Errors -->
+    {% for error in errors %}
+      <div class="error-box">⚠️ {{ error }}</div>
+    {% endfor %}
+
+    {% if results %}
+
+      <!-- Best deal banner -->
+      {% set prices = results | map(attribute='price') | list %}
+      {% set min_price = prices | min %}
+      {% set max_price = prices | max %}
+      {% set best = results | selectattr('price', 'equalto', min_price) | first %}
+
+      <div class="best-banner">
+        <div class="best-banner-left">
+          <span style="font-size:22px">🏆</span>
+          <div>
+            <p>Best Deal Found</p>
+            <p>{{ best.site }} — ₹{{ "{:,}".format(best.price) }}</p>
+          </div>
         </div>
-          <button type="submit" class="btn btn-default">Submit</button>
-      </form>
-      <br>
-      {% for error in errors %}
-        <h4>{{error}}</h4>
-      {% endfor %}
-     </div>
-     <script src="//code.jquery.com/jquery-2.2.1.min.js"></script>
-     <script src="//netdna.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap/3.3.6/js/bootstrap.min.js"></script>
-   </body>
- </html>
+        {% if max_price > min_price %}
+          <span class="save-badge">Save ₹{{ "{:,}".format(max_price - min_price) }}</span>
+        {% endif %}
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('compare', this)">📊 Compare</button>
+        <button class="tab-btn" onclick="switchTab('history', this)">📈 Price History</button>
+      </div>
+
+      <!-- Compare Tab -->
+      <div id="tab-compare">
+        {% for r in results | sort(attribute='price') %}
+          <div class="price-card {% if r.price == min_price %}best{% endif %}">
+            <div class="card-left">
+              <div class="site-logo" style="background:{{ r.color }}22; border: 1.5px solid {{ r.color }}44; color:{{ r.color }}">
+                {{ r.logo }}
+              </div>
+              <div>
+                <div class="site-name">
+                  {{ r.site }}
+                  {% if r.price == min_price %}
+                    <span class="best-badge">BEST PRICE</span>
+                  {% endif %}
+                </div>
+                <div class="site-rating">⭐ {{ r.rating }}/5</div>
+              </div>
+            </div>
+            <div class="card-right">
+              <div>
+                <div class="price-val {% if r.price == min_price %}best-price{% endif %}">
+                  ₹{{ "{:,}".format(r.price) }}
+                </div>
+                {% if r.price > min_price %}
+                  <div class="price-diff">+₹{{ "{:,}".format(r.price - min_price) }} more</div>
+                {% endif %}
+              </div>
+              <a href="{{ r.url }}" class="buy-btn {% if r.price == min_price %}primary{% else %}secondary{% endif %}">
+                {% if r.price == min_price %}Buy Now →{% else %}View →{% endif %}
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- History Tab -->
+      <div id="tab-history" class="hidden">
+        <div class="chart-panel">
+          <h3>Price History — {{ query }}</h3>
+          <p>6-month price trend across all platforms</p>
+          <canvas id="priceChart" height="120"></canvas>
+          <div class="chart-insight">
+            <span style="font-size:18px">💡</span>
+            <span>
+              Prices have been tracked over the past 6 months.
+              The current best price is
+              <strong style="color:var(--teal)">₹{{ "{:,}".format(min_price) }}</strong>
+              on {{ best.site }} — compare the trend above to decide if now is a good time to buy.
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart.js Script -->
+      <script>
+        const historyData = {{ history | tojson }};
+        const siteColors = { "Vijay Sales": "#E31837", "Reliance Digital": "#1A6DB5", "JioMart Electronics": "#0070BA", "Cashify": "#FF6B35" };
+
+        const labels = historyData.length > 0 ? historyData.map(h => h.date) : [];
+        const sites  = historyData.length > 0 ? Object.keys(historyData[0]).filter(k => k !== 'date') : [];
+
+        const datasets = sites.map(site => ({
+          label: site,
+          data: historyData.map(h => h[site]),
+          borderColor: siteColors[site] || '#aaa',
+          backgroundColor: (siteColors[site] || '#aaa') + '22',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.3,
+          fill: false,
+        }));
+
+        new Chart(document.getElementById('priceChart'), {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { labels: { color: '#888', font: { family: 'DM Sans', size: 13 } } },
+              tooltip: {
+                backgroundColor: '#0F0F14',
+                borderColor: '#2a2a3a',
+                borderWidth: 1,
+                titleColor: '#aaa',
+                bodyColor: '#E8E8F0',
+                callbacks: {
+                  label: ctx => ` ${ctx.dataset.label}: ₹${ctx.parsed.y.toLocaleString('en-IN')}`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#555' }, grid: { color: '#1a1a24' } },
+              y: {
+                ticks: {
+                  color: '#555',
+                  callback: v => '₹' + (v/1000).toFixed(0) + 'k'
+                },
+                grid: { color: '#1a1a24' }
+              }
+            }
+          }
+        });
+      </script>
+
+    {% else %}
+      <div class="empty">
+        <div class="icon">📡</div>
+        <p>Search for any product to compare prices</p>
+      </div>
+    {% endif %}
+
+  </div>
+
+  <footer>PriceRadar — Built on Price-Comparator · Tracks Vijay Sales, Reliance Digital, JioMart Electronics, Cashify</footer>
+
+  <script>
+    function switchTab(tab, btn) {
+      document.getElementById('tab-compare').classList.add('hidden');
+      document.getElementById('tab-history').classList.add('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      btn.classList.add('active');
+    }
+  </script>
+
+</body>
+</html>
