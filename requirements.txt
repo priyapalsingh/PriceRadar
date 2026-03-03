@@ -7,5 +7,5 @@ argparse==1.2.1
 click==6.6
 gunicorn==19.4.5
 itsdangerous==0.24
-psycopg2==2.6.2
+psycopg2-binary
 wsgiref==0.1.2
